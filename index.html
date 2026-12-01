@@ -251,9 +251,36 @@
 	
 <script>
 document.getElementById('addToCalendarBtn').addEventListener('click', function () {
-    // --- 1. Формируем .ics ---
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (isAndroid) {
+        // Для Android используем Intent
+        const startTime = new Date('2026-12-17T15:30:00+03:00').getTime(); // МСК = UTC+3
+        const endTime = new Date('2026-12-17T16:30:00+03:00').getTime();
+
+        // Формируем Intent URI для добавления события
+        const intentUrl = `intent://#Intent;action=android.intent.action.INSERT;` +
+            `type=vnd.android.cursor.item/event;` +
+            `S.title=День рождения;` +
+            `S.description=Приглашение на день рождения;` +
+            `l.beginTime=${startTime};` +
+            `l.endTime=${endTime};` +
+            `S.eventLocation=Место встречи;` +
+            `end`;
+
+        // Переходим по Intent
+        window.location.href = intentUrl;
+
+        // Показываем подсказку
+        const hint = document.getElementById('calendarHint');
+        hint.textContent = 'Открываем календарь для добавления события...';
+        hint.style.display = 'block';
+        return;
+    }
+
+    // Для iOS и десктопа оставляем скачивание .ics (ваш существующий код)
     const now = new Date();
-    // DTSTAMP в формате UTC: YYYYMMDDTHHMMSSZ
     const dtstamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 
     const icsLines = [
@@ -280,8 +307,6 @@ document.getElementById('addToCalendarBtn').addEventListener('click', function (
     ];
 
     const icsContent = icsLines.join('\r\n');
-
-    // --- 2. Скачиваем файл ---
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -292,14 +317,8 @@ document.getElementById('addToCalendarBtn').addEventListener('click', function (
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    // --- 3. Показываем подсказку ---
     const hint = document.getElementById('calendarHint');
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-    if (isAndroid) {
-        hint.textContent = 'Файл скачан. Откройте его из уведомлений или «Загрузок» и выберите Календарь.';
-    } else if (isIOS) {
+    if (isIOS) {
         hint.textContent = 'Файл скачан. Откройте его в «Файлах» — iOS предложит добавить событие в Календарь.';
     } else {
         hint.textContent = 'Файл скачан. Откройте его — календарь предложит импортировать событие.';
